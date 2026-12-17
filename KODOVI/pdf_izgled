@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:seminarski_aplikacija/pdf.dart';
+
+class UploadScreen extends StatefulWidget {
+  const UploadScreen({super.key});
+
+  @override
+  State<UploadScreen> createState() => _UploadScreenState();
+}
+
+class _UploadScreenState extends State<UploadScreen> {
+  static const Color plava = Color(0xFF2463EB);
+  static const Color pozadina = Color(0xFF0B0B0B);
+  static const Color kartica = Color(0xFF111827);
+
+  final PdfService _pdfService = PdfService();
+  bool _ucitavanje = false;
+  String? _izvuceniTekst;
+  String? _greska;
+
+  Future<void> _odaberiIOcitajPdf() async {
+    setState(() {
+      _ucitavanje = true;
+      _greska = null;
+    });
+
+    try {
+      final tekst = await _pdfService.ucitajPdf();
+      if (!mounted) return;
+      setState(() {
+        _izvuceniTekst = tekst;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _greska = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _ucitavanje = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: pozadina,
+      appBar: AppBar(
+        backgroundColor: plava,
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        title: const Text(
+          'Učitaj izvod',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: _ucitavanje
+                      ? const CircularProgressIndicator(color: plava)
+                      : IconButton(
+                          onPressed: _odaberiIOcitajPdf,
+                          iconSize: 110,
+                          padding: EdgeInsets.zero,
+                          icon: const Icon(
+                            Icons.upload_file,
+                            color: plava,
+                            size: 110,
+                          ),
+                        ),
+                ),
+              ),
+              if (_greska != null)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: kartica,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.redAccent),
+                  ),
+                  child: Text(
+                    _greska!,
+                    style: const TextStyle(color: Colors.redAccent),
+                  ),
+                ),
+              if (_izvuceniTekst != null)
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: kartica,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: plava.withValues(alpha: 0.35)),
+                  ),
+                  child: SingleChildScrollView(
+                    child: Text(
+                      _izvuceniTekst!,
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
