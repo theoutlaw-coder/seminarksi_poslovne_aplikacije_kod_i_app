@@ -1,0 +1,136 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+
+class MojiIzvodiStranica extends StatefulWidget {
+  final int userId;
+  final bool velikaSlova;
+
+  const MojiIzvodiStranica({
+    super.key,
+    this.userId = 1,
+    this.velikaSlova = false,
+  });
+
+  @override
+  State<MojiIzvodiStranica> createState() => _MojiIzvodiStranicaState();
+}
+
+class _MojiIzvodiStranicaState extends State<MojiIzvodiStranica> {
+  static const Color plava = Color(0xFF2463EB);
+  static const Color pozadina = Color(0xFF0B0B0B);
+  static const Color kartica = Color(0xFF111827);
+  static const String _baseUrl = 'http://localhost/seminarski';
+
+  List<dynamic> _izvodi = [];
+  bool _ucitavanje = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _dohvatiIzvode();
+  }
+
+  Future<void> _dohvatiIzvode() async {
+    setState(() {
+      _ucitavanje = true;
+    });
+
+    try {
+      final uri = Uri.parse('$_baseUrl/izvodi.php?user_id=${widget.userId}');
+      final response = await http.get(uri);
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['status'] == 'success' && data['izvodi'] is List && mounted) {
+          setState(() {
+            _izvodi = data['izvodi'];
+          });
+        }
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() {
+          _ucitavanje = false;
+        });
+      }
+    }
+  }
+
+  String _fmt(String tekst) {
+    return widget.velikaSlova ? tekst.toUpperCase() : tekst;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: pozadina,
+      appBar: AppBar(
+        backgroundColor: plava,
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        title: Text(
+          _fmt('Moji izvodi'),
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 21,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: _ucitavanje
+            ? const Center(child: CircularProgressIndicator())
+            : _izvodi.isEmpty
+                ? Center(
+                    child: Text(
+                      _fmt('Nema unesenih izvoda.'),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 16,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.all(20),
+                    itemCount: _izvodi.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 16),
+                    itemBuilder: (context, index) {
+                      final izvod = _izvodi[index];
+                      return Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: kartica,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white12),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _fmt('${izvod['naslov'] ?? ''}'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _fmt('✓ Obrađen'),
+                              style: const TextStyle(
+                                color: Colors.greenAccent,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+      ),
+    );
+  }
+}
