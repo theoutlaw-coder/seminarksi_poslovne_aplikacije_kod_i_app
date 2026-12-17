@@ -1,0 +1,33 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart';
+
+class PdfService {
+  Future<String?> ucitajPdf() async {
+    final datoteke = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+
+    if (datoteke.isEmpty) {
+      return null;
+    }
+
+    final putanja = datoteke.first.path;
+
+    if (putanja == null) {
+      throw Exception('Putanja do PDF datoteke nije pronađena.');
+    }
+
+    final bytes = await File(putanja).readAsBytes();
+    final dokument = PdfDocument(inputBytes: bytes);
+
+    try {
+      final tekst = PdfTextExtractor(dokument).extractText();
+      return tekst;
+    } finally {
+      dokument.dispose();
+    }
+  }
+}
